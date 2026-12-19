@@ -341,12 +341,40 @@ func canonicalizeETag(etag string) string {
 }
 
 // isETagEqual return true if the canonical representations of two ETag strings
-// are equal, false otherwise
+// are equal, false otherwise. The right-hand side may be a comma-separated
+// list of ETags, as allowed for If-Match/If-None-Match headers, in which case
+// it matches when any element of the list matches.
 func isETagEqual(left, right string) bool {
-	if strings.TrimSpace(right) == "*" {
-		return true
+	for _, etag := range splitETagList(right) {
+		etag = strings.TrimSpace(etag)
+		if etag == "*" {
+			return true
+		}
+		if canonicalizeETag(left) == canonicalizeETag(etag) {
+			return true
+		}
 	}
-	return canonicalizeETag(left) == canonicalizeETag(right)
+	return false
+}
+
+// splitETagList splits a comma-separated ETag list, keeping commas inside
+// quoted ETag values intact.
+func splitETagList(etags string) []string {
+	var list []string
+	inQuotes := false
+	start := 0
+	for i := 0; i < len(etags); i++ {
+		switch etags[i] {
+		case '"':
+			inQuotes = !inQuotes
+		case ',':
+			if !inQuotes {
+				list = append(list, etags[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(list, etags[start:])
 }
 
 // setPutObjHeaders sets all the necessary headers returned back
