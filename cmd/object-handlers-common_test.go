@@ -58,6 +58,31 @@ func TestCanonicalizeETag(t *testing.T) {
 	}
 }
 
+// Tests - isETagEqual()
+func TestIsETagEqual(t *testing.T) {
+	testCases := []struct {
+		left     string
+		right    string
+		expected bool
+	}{
+		{left: "aa", right: "aa", expected: true},
+		{left: "aa", right: `"aa"`, expected: true},
+		{left: "aa", right: "bb", expected: false},
+		{left: "aa", right: "*", expected: true},
+		// Comma-separated lists, as sent in If-None-Match/If-Match headers.
+		{left: "aa", right: `"aa", "bb"`, expected: true},
+		{left: "aa", right: `"bb", "aa"`, expected: true},
+		{left: "aa", right: `"bb", "cc"`, expected: false},
+		{left: "aa", right: "bb, *", expected: true},
+		{left: "a,b", right: `"x", "a,b"`, expected: true},
+	}
+	for _, test := range testCases {
+		if actual := isETagEqual(test.left, test.right); actual != test.expected {
+			t.Errorf("isETagEqual(%q, %q) = %v, want %v", test.left, test.right, actual, test.expected)
+		}
+	}
+}
+
 // Tests - CheckPreconditions()
 func TestCheckPreconditions(t *testing.T) {
 	objModTime := time.Date(2024, time.August, 26, 0o2, 0o1, 0o1, 0, time.UTC)
